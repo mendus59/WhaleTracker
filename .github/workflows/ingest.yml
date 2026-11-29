@@ -3,7 +3,7 @@ on:
   schedule:
     # Fresh reports every 10 minutes (GitHub may delay scheduled runs at busy times).
     - cron: '*/10 * * * *'
-    # Scientific datasets (OBIS) change slowly: once a day, looking back 4 months.
+    # Scientific datasets (OBIS, GBIF) change slowly: once a day, looking back 4 months.
     - cron: '17 9 * * *'
   workflow_dispatch:
     inputs:
@@ -11,8 +11,8 @@ on:
         description: 'How many days back to collect (1825 = 5-year backfill)'
         default: '1825'
       sources:
-        description: 'Comma-separated: acartia,inaturalist,obis'
-        default: 'acartia,inaturalist,obis'
+        description: 'Comma-separated: acartia,inaturalist,obis,gbif,orcasound'
+        default: 'acartia,inaturalist,obis,gbif,orcasound'
 
 concurrency:
   group: ingest
@@ -51,9 +51,9 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             ARGS="--days ${{ inputs.days }} --sources ${{ inputs.sources }}"
           elif [ "${{ github.event.schedule }}" = "17 9 * * *" ]; then
-            ARGS="--days 120 --sources obis,inaturalist"
+            ARGS="--days 120 --sources obis,gbif,inaturalist"
           else
-            ARGS="--days 2 --sources acartia,inaturalist"
+            ARGS="--days 2 --sources acartia,inaturalist,orcasound"
           fi
           echo "Running: ingest $ARGS"
           npx tsx scripts/ingest.ts $ARGS

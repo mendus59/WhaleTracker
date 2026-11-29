@@ -2,6 +2,8 @@ import type { SourceId, SourceResult } from '../types';
 import { fetchAcartia } from './acartia';
 import { fetchINaturalist } from './inaturalist';
 import { fetchObis } from './obis';
+import { fetchGbif } from './gbif';
+import { fetchOrcasound } from './orcasound';
 import { fetchArchive } from './archive';
 
 export const SOURCES: Record<SourceId, { label: string; kind: string; homepage: string; license: string }> = {
@@ -23,13 +25,29 @@ export const SOURCES: Record<SourceId, { label: string; kind: string; homepage: 
     homepage: 'https://obis.org',
     license: 'CC0 / CC-BY per dataset',
   },
+  gbif: {
+    label: 'GBIF (Happywhale & other datasets)',
+    kind: 'Photo-ID encounters and survey records (delayed)',
+    homepage: 'https://www.gbif.org',
+    license: 'CC0 / CC-BY(-NC) per dataset; linked to the original',
+  },
+  orcasound: {
+    label: 'Orcasound hydrophones',
+    kind: 'Whale sounds reported by live listeners',
+    homepage: 'https://live.orcasound.net',
+    license: 'Open data from the Orcasound network; attribute Orcasound',
+  },
 };
+
+export const SOURCE_IDS = Object.keys(SOURCES) as SourceId[];
 
 export async function fetchAll(since: number, signal?: AbortSignal): Promise<SourceResult[]> {
   const jobs: [SourceId, () => Promise<SourceResult['sightings']>][] = [
     ['acartia', () => fetchAcartia(signal)],
     ['inaturalist', () => fetchINaturalist(since, signal)],
     ['obis', () => fetchObis(since, signal)],
+    ['gbif', () => fetchGbif(since, signal)],
+    ['orcasound', () => fetchOrcasound(since, signal)],
   ];
   return Promise.all(
     jobs.map(async ([source, run]) => {
@@ -70,7 +88,7 @@ export async function loadSightings(since: number, signal?: AbortSignal): Promis
         live = { source: 'acartia', sightings: [], error: e instanceof Error ? e.message : String(e), fetchedAt: Date.now() };
       }
       const bySource = (id: SourceId) => saved.filter((s) => s.source === id);
-      const results: SourceResult[] = (['acartia', 'inaturalist', 'obis'] as SourceId[]).map((id) => ({
+      const results: SourceResult[] = SOURCE_IDS.map((id) => ({
         source: id,
         sightings: id === 'acartia' ? [...bySource(id), ...live.sightings] : bySource(id),
         error: id === 'acartia' ? live.error : undefined,

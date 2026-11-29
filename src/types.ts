@@ -1,4 +1,4 @@
-export type SourceId = 'acartia' | 'inaturalist' | 'obis';
+export type SourceId = 'acartia' | 'inaturalist' | 'obis' | 'gbif' | 'orcasound';
 
 export type SpeciesKey =
   | 'orca'
@@ -34,7 +34,7 @@ export interface Sighting {
   url?: string;
   photoUrl?: string;
   observer?: string;
-  /** Research/verified-grade data (Acartia trusted, iNat research grade, OBIS). */
+  /** Research/verified-grade data (Acartia trusted, iNat research grade, OBIS, GBIF). */
   verified: boolean;
 }
 
