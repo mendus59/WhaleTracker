@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { normalizeAcartia, parseAcartiaTime } from '../sources/acartia';
 import { normalizeINat } from '../sources/inaturalist';
 import { normalizeObis } from '../sources/obis';
+import { INATURALIST_DATASET_KEY, normalizeGbif } from '../sources/gbif';
+import { boutsToSightings } from '../sources/orcasound';
 
 describe('Acartia', () => {
   it('parses its UTC timestamp format', () => {
@@ -57,5 +59,69 @@ describe('OBIS', () => {
     })!;
     expect(s.species).toBe('harbor-porpoise');
     expect(s.time).toBe(Date.parse('2019-06-01'));
+  });
+});
+
+describe('GBIF', () => {
+  it('normalizes a Happywhale record and reads its packed remarks', () => {
+    const s = normalizeGbif({
+      gbifID: '6194274313',
+      datasetKey: 'e0da2d53-86f0-440c-a11a-42ffb0b3fd3e',
+      datasetName: 'Happywhale - Killer whale in North Pacific Ocean',
+      decimalLatitude: 48.447245,
+      decimalLongitude: -122.947482,
+      eventDate: '2026-01-24T14:15:23',
+      scientificName: 'Orcinus orca (Linnaeus, 1758)',
+      vernacularName: 'Killer whale',
+      individualCount: 1,
+      catalogNumber: 'https://happywhale.com/individual/37117;enc=631967',
+      occurrenceRemarks:
+        'Photo identification; {"catalog_number":"https://happywhale.com/individual/37117;enc=631967","organism_name":"Spouter (Bigg\'s KW)","occurrence_remarks":"(no remarks)"}',
+    })!;
+    expect(s.id).toBe('gbif:6194274313');
+    expect(s.species).toBe('orca');
+    expect(s.ecotype).toBe('biggs');
+    expect(s.count).toBe(1);
+    expect(s.url).toBe('https://happywhale.com/individual/37117;enc=631967');
+    expect(s.comments).toBe("Known as Spouter (Bigg's KW). Photo identification");
+  });
+  it("skips GBIF's copy of iNaturalist and out-of-region records", () => {
+    const base = { gbifID: '1', decimalLatitude: 47.6, decimalLongitude: -122.4, eventDate: '2025-05-01', scientificName: 'Megaptera novaeangliae' };
+    expect(normalizeGbif(base)?.species).toBe('humpback');
+    expect(normalizeGbif({ ...base, datasetKey: INATURALIST_DATASET_KEY })).toBeNull();
+    expect(normalizeGbif({ ...base, decimalLatitude: 36 })).toBeNull();
+  });
+});
+
+describe('Orcasound', () => {
+  const feeds = new Map([
+    ['feed_lab', { id: 'feed_lab', attributes: { name: 'Orcasound Lab', slug: 'orcasound-lab', lat_lng: { lat: 48.558, lng: -123.174 } } }],
+    ['feed_pt', { id: 'feed_pt', attributes: { name: 'Port Townsend', slug: 'port-townsend', location_point: { coordinates: [-122.76, 48.136] as [number, number] } } }],
+  ]);
+  const det = (id: string, feed: string, timestamp: string, description: string | null = null, category = 'whale') => ({
+    id,
+    attributes: { timestamp, category, description, source: 'human' },
+    relationships: { feed: { data: { id: feed, type: 'feed' } } },
+  });
+  it('folds close reports from one hydrophone into one encounter', () => {
+    const out = boutsToSightings(
+      [
+        det('d1', 'feed_lab', '2026-11-29T18:00:00Z', 'S1 calls'),
+        det('d2', 'feed_lab', '2026-11-29T18:10:00Z', 'J pod!'),
+        det('d3', 'feed_lab', '2026-11-29T20:00:00Z', 'hb sings'),
+        det('d4', 'feed_pt', '2026-11-29T18:05:00Z'),
+        det('d5', 'feed_pt', '2026-11-29T18:06:00Z', 'ship', 'vessel'),
+      ],
+      feeds,
+    ).sort((a, b) => a.id.localeCompare(b.id));
+    expect(out.map((s) => s.id)).toEqual(['orcasound:d1', 'orcasound:d3', 'orcasound:d4']);
+    const [jpod, hb, pt] = out;
+    expect(jpod.species).toBe('orca');
+    expect(jpod.pods).toEqual(['J']);
+    expect(jpod.comments).toBe('2 listener reports of whale sounds at Orcasound Lab: S1 calls · J pod!');
+    expect(jpod.url).toBe('https://live.orcasound.net/listen/orcasound-lab');
+    expect(hb.species).toBe('humpback');
+    expect(pt.species).toBe('other');
+    expect([pt.lat, pt.lng]).toEqual([48.136, -122.76]);
   });
 });

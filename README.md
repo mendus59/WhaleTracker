@@ -4,13 +4,13 @@
 <!-- This section is this project's card on https://patmendus.com and is copied there daily.
      Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
      See CLAUDE.md ("Site summary"). -->
-Live map of whale and orca sightings around Puget Sound, from public sighting reports, iNaturalist and scientific datasets.
+Live map of whale and orca sightings around Puget Sound, from public reports, hydrophones, iNaturalist, Happywhale and scientific datasets.
 
-- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist and OBIS on one map.
+- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF) and OBIS on one map.
+- See where Orcasound hydrophone listeners heard whales.
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A and more), and source.
 - Scrub or play a timeline, in cumulative or moving-window mode.
 - See linked tracks and a simple 3-hour movement prediction for groups on the move.
-- Click a sighting or moving group to zoom to it and highlight it.
 - Sign in with Google or email to follow whales and keep your filters.
 <!-- site-summary:end -->
 
@@ -22,8 +22,9 @@ Live map of whale and orca sightings around Puget Sound, from public sighting re
 
 Live map of whale and orca sightings around Puget Sound, from public reports
 (Orca Network, Whale Alert and partners via [Acartia](https://acartia.io)),
-[iNaturalist](https://www.inaturalist.org) and scientific datasets in
-[OBIS](https://obis.org).
+[iNaturalist](https://www.inaturalist.org), whales heard on
+[Orcasound](https://live.orcasound.net) hydrophones, and scientific and photo-ID
+datasets (including Happywhale) in [OBIS](https://obis.org) and [GBIF](https://www.gbif.org).
 
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A…), source.
 - Scrub or play a timeline, in cumulative or moving-window mode.
@@ -89,8 +90,8 @@ from every source and saves them to Firestore `sightings/`. The web app reads th
 archive (so history goes past Acartia's 7-day window) and tops it up with live
 Acartia reports. Without the archive it falls back to fetching each source live.
 
-- Every 10 minutes: Acartia + iNaturalist, last 2 days.
-- Daily: OBIS + iNaturalist, last 120 days.
+- Every 10 minutes: Acartia + iNaturalist + Orcasound, last 2 days.
+- Daily: OBIS + GBIF + iNaturalist, last 120 days.
 - Manual (Actions → Ingest sightings → Run workflow): any range; the default 1825 days is a 5-year backfill.
 
 One-time setup:

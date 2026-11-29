@@ -6,7 +6,7 @@ simple movement prediction.
 
 ## Data sources
 
-All three were checked from a real browser on 2026-11-16: each answers with CORS
+The first three were checked from a real browser on 2026-11-16: each answers with CORS
 enabled and no API key.
 
 | Source | What it is | Freshness | Key? | Terms |
@@ -14,10 +14,18 @@ enabled and no API key.
 | [Acartia](https://acartia.io) `/api/v1/sightings/current` | Data cooperative fed by Orca Network, Whale Alert, Orcasound, Ocean Wise, Conserve.io/Spotter | Near real time, last 7 days only | No (other endpoints need an approved account token) | Open access, Creative Commons; attribute |
 | [iNaturalist](https://api.inaturalist.org/v1/docs/) observations, taxon 152871 (Cetacea) | Community photo observations, research grade flagged | Real time, any range | No | Per-observation license; link back; keep to ~1 req/s |
 | [OBIS](https://api.obis.org) occurrences, AphiaID 2688 (Cetacea) | Scientific datasets incl. Happywhale, OBIS-SEAMAP | Lags weeks to months | No | CC0 / CC-BY(-NC) per dataset |
+| [GBIF](https://techdocs.gbif.org/en/openapi/) occurrences, taxonKey 733 (Cetacea) | Mostly Happywhale photo-ID encounters (killer, humpback, gray, minke), plus museum/survey records. iNaturalist's copy is skipped | Lags weeks to months | No | CC0 / CC-BY(-NC) per dataset |
+| [Orcasound](https://github.com/orcasound/orcasite) `live.orcasound.net/api/json/detections` | Human listener reports of whale sounds on Salish Sea hydrophones; grouped per hydrophone into 30-min encounters | Real time | No | Open data; attribute Orcasound |
+
+GBIF and Orcasound were added 2026-11-29 (checked live: GBIF had 3,776 Cetacea records in the box for
+2025–2026, ~34% of them iNaturalist copies; Orcasound's JSON:API supports `filter[category]`,
+`filter[source]`, `filter[timestamp][greater_than]`, `include=feed`). Machine (AI) detections from
+Orcasound are left out because they are unreviewed.
 
 Not used, and why:
 - **Orca Network** and **Whale Alert** publish into Acartia, so we get them there rather than scraping their sites.
-- **Happywhale** individual-ID data arrives through OBIS; its own API isn't public.
+- **Happywhale** has no public API; its individual-ID encounters arrive through GBIF (and partly OBIS).
+- **Ocean Wise / BC Cetacean Sightings Network** (WhaleReport) and **Whale Museum hotline** have no open feed; Ocean Wise already contributes to Acartia.
 - **Acartia history** (beyond 7 days) needs a registered, admin-approved token. Worth requesting so we can archive sightings ourselves.
 
 Individual whales and pods aren't structured fields in any source. We parse them
@@ -68,6 +76,5 @@ Push notifications (FCM) need a server either way; with option 2 the same job se
 
 ## Later ideas
 
-- Hydrophone detections (Orcasound) as a separate layer.
 - Water-aware prediction (keep projected paths off land; follow channels).
 - Let signed-in users submit sightings, forwarded to Acartia with a contributor token.
