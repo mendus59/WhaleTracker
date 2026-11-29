@@ -1,7 +1,7 @@
 # WhaleTracker
 
 <!-- site-summary:start -->
-<!-- This section is this project's card on https://mendus59.github.io and is copied there daily.
+<!-- This section is this project's card on https://patmendus.com and is copied there daily.
      Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
      See CLAUDE.md ("Site summary"). -->
 Live map of whale and orca sightings around Puget Sound, from public sighting reports, iNaturalist and scientific datasets.
@@ -17,7 +17,7 @@ Live map of whale and orca sightings around Puget Sound, from public sighting re
 <!-- site-screenshot: docs/screenshot.jpg -->
 ![Screenshot of WhaleTracker](docs/screenshot.jpg)
 
-**Live site:** https://mendus59.github.io/WhaleTracker/  
+**Live site:** https://patmendus.com/WhaleTracker/  
 **Android app:** https://github.com/mendus59/WhaleTracker/releases/latest/download/WhaleTracker.apk
 
 Live map of whale and orca sightings around Puget Sound, from public reports
@@ -73,7 +73,7 @@ app WebViews); email sign-in works.
 ## Firebase setup (one time)
 
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
-   Authentication → Settings → Authorized domains: add `mendus59.github.io`.
+   Authentication → Settings → Authorized domains: add `patmendus.com`.
 2. Firebase console → Firestore Database → create a database (production mode).
 3. Deploy rules and hosting:
    ```bash
