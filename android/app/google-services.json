@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "604280960159",
+    "project_id": "whaletracker-c5440",
+    "storage_bucket": "whaletracker-c5440.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:604280960159:android:4bfa5ab962bbb0a7cf1eaa",
+        "android_client_info": {
+          "package_name": "com.mendus59.whaletracker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "604280960159-3pnjik1vlbkgb081t8uvk58h3ck63oi6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4AJjCwWBfhhym0yyeHlIBHuv9lwzU4VE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "604280960159-3pnjik1vlbkgb081t8uvk58h3ck63oi6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
