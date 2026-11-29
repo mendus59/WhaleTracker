@@ -34,6 +34,7 @@ header {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top));
   background: var(--panel); border-bottom: 1px solid var(--line);
+  position: relative; z-index: 1001; /* above Leaflet's controls, so the sign-in sheet and backdrop cover the map */
 }
 h1 { font-size: 1.1rem; margin: 0; }
 h1 small { color: var(--muted); font-weight: 500; margin-left: 4px; }
@@ -63,9 +64,20 @@ aside { background: var(--panel); border-right: 1px solid var(--line); overflow-
 
 .auth { position: relative; display: flex; align-items: center; gap: 8px; }
 .auth-name { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
-.auth-pop { position: absolute; right: 0; top: 110%; z-index: 1000; width: 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: 0 8px 24px #0003; display: grid; gap: 8px; }
-.auth-pop form { display: grid; gap: 8px; }
-.auth-pop input { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.auth-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 1001; width: 300px; max-width: calc(100vw - 24px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 8px 24px #0004; display: grid; gap: 10px; }
+.auth-pop form { display: grid; gap: 8px; min-width: 0; }
+.auth-pop input { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.auth-pop .btn.wide { padding: 10px 12px; }
+.auth-pop .link { justify-self: center; }
+.auth-head { display: flex; align-items: center; justify-content: space-between; }
+.auth-close { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 8px; font-size: 1rem; line-height: 1; }
+.auth-why { margin: -6px 0 0; }
+.auth-backdrop { position: fixed; inset: 0; z-index: 1000; background: #0006; }
+@media (max-width: 760px) {
+  /* Phones: a full-width sheet under the header, not a popover hanging off the button. */
+  .auth { position: static; }
+  .auth-pop { left: 12px; right: 12px; top: calc(100% + 8px); width: auto; max-width: none; }
+}
 .or { text-align: center; color: var(--muted); font-size: .8rem; }
 
 .tabs { position: sticky; top: 0; z-index: 2; background: var(--panel); display: flex; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }

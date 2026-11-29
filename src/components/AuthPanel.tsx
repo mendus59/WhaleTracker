@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
@@ -21,6 +21,13 @@ export function AuthPanel({ user }: { user: User | null }) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -53,8 +60,16 @@ export function AuthPanel({ user }: { user: User | null }) {
       <button className="btn" onClick={() => setOpen((o) => !o)}>
         Sign in
       </button>
+      {open && <div className="auth-backdrop" onClick={() => setOpen(false)} aria-hidden />}
       {open && (
-        <div className="auth-pop" role="dialog" aria-label="Sign in">
+        <div className="auth-pop" role="dialog" aria-label={mode === 'signin' ? 'Sign in' : 'Create account'}>
+          <div className="auth-head">
+            <strong>{mode === 'signin' ? 'Sign in' : 'Create account'}</strong>
+            <button className="auth-close" onClick={() => setOpen(false)} aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <p className="muted small auth-why">Save filters and favorite whales across devices.</p>
           {canUseGooglePopup && (
             <>
               <button className="btn wide" disabled={busy} onClick={() => run(() => signInWithPopup(auth, new GoogleAuthProvider()))}>
