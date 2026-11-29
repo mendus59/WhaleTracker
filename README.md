@@ -68,8 +68,12 @@ version must be signed with the same key to install as an update.
 To bump the major/minor version, change `version` in `package.json`.
 Local build: `npm run android:sync`, then open `android/` in Android Studio.
 
-Google sign-in isn't offered in the app yet (Google blocks its popup inside
-app WebViews); email sign-in works.
+Google sign-in in the app uses the native Google account picker
+(`@capacitor-firebase/authentication`), since Google blocks its web popup inside
+app WebViews. It needs `android/app/google-services.json` and the signing key's
+SHA-1 registered on the Android app in Firebase (Project settings → Your apps).
+Debug-signed PR builds use a random key, so Google sign-in only works in
+release-signed APKs.
 
 ## Firebase setup (one time)
 
