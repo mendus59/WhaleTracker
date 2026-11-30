@@ -62,7 +62,8 @@ export function normalizeAcartia(r: AcartiaRecord): Sighting | null {
 }
 
 export async function fetchAcartia(signal?: AbortSignal): Promise<Sighting[]> {
-  const res = await fetch(ACARTIA_URL, { signal });
+  // No options without a signal: the Android background runner's fetch only takes method/headers/body.
+  const res = await (signal ? fetch(ACARTIA_URL, { signal }) : fetch(ACARTIA_URL));
   if (!res.ok) throw new Error(`Acartia HTTP ${res.status}`);
   const body = await res.json();
   const rows: AcartiaRecord[] = Array.isArray(body) ? body : body?.data ?? body?.sightings ?? [];

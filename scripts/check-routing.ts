@@ -51,3 +51,20 @@ if (lk) {
     /* printed above */
   }
 }
+
+// End to end: the alert check itself, from Seattle, for whales off Alki and off Lime Kiln.
+import { DEFAULT_DRIVE_ALERTS, runCheck } from '../src/lib/driveAlerts';
+const now = Date.now();
+const mk = (id: string, p: { lat: number; lng: number }, pods: string[]) => ({
+  id, source: 'acartia' as const, time: now - 20 * 60e3, lat: p.lat, lng: p.lng, species: 'orca' as const,
+  rawSpecies: 'Orca', pods, individuals: [], verified: true,
+});
+const outcome = await runCheck({
+  sightings: [mk('test:alki', places.alkiWater, ['K']), mk('test:limekiln', places.limeKilnWater, ['J'])],
+  settings: { ...DEFAULT_DRIVE_ALERTS, enabled: true, maxMinutes: 240 },
+  origin: seattle,
+  router: r,
+  now,
+});
+for (const x of outcome.results) console.log('check', x.label, JSON.stringify(x.leg), 'within', x.withinLimit);
+console.log('notifications', JSON.stringify(outcome.notifications.map((n) => n.title)));

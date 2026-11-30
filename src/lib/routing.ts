@@ -25,6 +25,11 @@ export interface Router {
   snap(points: LatLng[], cutoffM: number): Promise<(LatLng | null)[]>;
   /** Driving time and distance from one origin to each target; null if unreachable. */
   fromOrigin(origin: LatLng, targets: LatLng[]): Promise<(RouteLeg | null)[]>;
+  /**
+   * One full route. Slower, but finds long multi-ferry trips (e.g. Seattle to
+   * San Juan Island) that the matrix search gives up on. null if no route.
+   */
+  route(origin: LatLng, target: LatLng): Promise<RouteLeg | null>;
 }
 
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{
@@ -38,12 +43,23 @@ type FetchLike = (url: string, init: { method: string; headers: Record<string, s
 const MATRIX_CHUNK = 40;
 
 export function valhallaRouter(baseUrl = VALHALLA_URL, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Router {
-  async function post(path: string, body: unknown): Promise<any> {
+  async function post(path: string, body: unknown, nullOnNoRoute = false): Promise<any> {
     const res = await fetchImpl(`${baseUrl}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    // Valhalla answers 400 with error_code 442 ("No path could be found").
+    if (nullOnNoRoute && res.status === 400) {
+      try {
+        const j = await res.json();
+        if (j?.error_code === 442 || /no path/i.test(String(j?.error ?? ''))) return null;
+        throw new Error(`Routing HTTP 400: ${String(j?.error ?? '').slice(0, 200)}`);
+      } catch (e) {
+        if (e instanceof Error && e.message.startsWith('Routing')) throw e;
+        throw new Error('Routing HTTP 400');
+      }
+    }
     if (!res.ok) {
       let detail = '';
       try {
@@ -90,7 +106,30 @@ export function valhallaRouter(baseUrl = VALHALLA_URL, fetchImpl: FetchLike = (u
       }
       return out;
     },
+
+    async route(origin, target) {
+      const res = await post(
+        '/route',
+        {
+          costing: 'auto',
+          units: 'kilometers',
+          directions_type: 'none',
+          locations: [
+            { lat: origin.lat, lon: origin.lng },
+            { lat: target.lat, lon: target.lng, search_cutoff: 300 },
+          ],
+        },
+        true,
+      );
+      return parseRouteSummary(res);
+    },
   };
+}
+
+export function parseRouteSummary(res: any): RouteLeg | null {
+  const t = res?.trip?.summary?.time;
+  const d = res?.trip?.summary?.length;
+  return typeof t === 'number' && typeof d === 'number' ? { timeS: t, km: d } : null;
 }
 
 /** One /locate result: the closest edge's correlated point. */
