@@ -6,11 +6,11 @@
      See CLAUDE.md ("Site summary"). -->
 Live map of whale and orca sightings around Puget Sound, from public reports, hydrophones, iNaturalist, Happywhale and scientific datasets.
 
-- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF) and OBIS on one map.
-- See where Orcasound hydrophone listeners heard whales.
+- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF), OBIS and Orcasound hydrophones on one map.
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A and more), and source.
 - Scrub or play a timeline, in cumulative or moving-window mode.
 - See linked tracks and a simple 3-hour movement prediction for groups on the move.
+- Get alerts when whales you pick are within a set drive time or distance by road and ferry, not straight-line distance.
 - Sign in with Google or email to follow whales and keep your filters.
 <!-- site-summary:end -->
 
@@ -29,6 +29,8 @@ datasets (including Happywhale) in [OBIS](https://obis.org) and [GBIF](https://w
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A…), source.
 - Scrub or play a timeline, in cumulative or moving-window mode.
 - See linked tracks and a simple 3-hour movement prediction for groups on the move.
+- Drive-time alerts (Alerts tab): get notified when the species you pick are within a set
+  driving time or distance of you or a saved place, at most once an hour per whale or pod.
 - Sign in (Google or email) to follow whales and keep your filters.
 
 See [docs/PLAN.md](docs/PLAN.md) for data sources, architecture and the Android roadmap.
@@ -74,6 +76,22 @@ app WebViews. It needs `android/app/google-services.json` and the signing key's
 SHA-1 registered on the Android app in Firebase (Project settings → Your apps).
 Debug-signed PR builds use a random key, so Google sign-in only works in
 release-signed APKs.
+
+### Drive-time alerts
+
+Distance is measured by road, ferries included, to the nearest road within 5 km of the
+animals, using [Valhalla](https://valhalla.github.io/valhalla/) on the free FOSSGIS server
+(OpenStreetMap data, no API key, fair use). Ferry times are crossing times only, without
+waiting at the terminal. Results are cached per sighting and per route to keep requests low.
+
+On Android, `@capacitor/background-runner` runs `src/runner/driveAlerts.ts` (built to
+`dist/runners/drive-alerts.js`) about every 15 minutes, also while the app is closed, using
+the live Acartia feed. While the app is open it checks every 10 minutes with all loaded
+sources. Alerts on the move with the app closed need location set to "Allow all the time";
+otherwise it uses a saved place, or the last location the app saw (up to 3 hours old).
+On the web, checks and browser notifications only happen while the page is open.
+
+`npx tsx scripts/check-routing.ts` (run in CI's dry-run job) checks the routing service live.
 
 ## Firebase setup (one time)
 

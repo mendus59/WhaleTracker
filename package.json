@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --config vite.runner.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
@@ -24,6 +24,7 @@
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.6.0",
     "@capacitor/android": "^8.6.2",
+    "@capacitor/background-runner": "^3.0.0",
     "@capacitor/core": "^8.6.2",
     "firebase": "^12.19.0",
     "leaflet": "1.9",

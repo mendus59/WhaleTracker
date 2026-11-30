@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertsPanel } from './components/AlertsPanel';
 import { AuthPanel } from './components/AuthPanel';
 import { FiltersPanel } from './components/FiltersPanel';
 import { SightingList } from './components/SightingList';
@@ -6,6 +7,7 @@ import { SightingMap } from './components/SightingMap';
 import { SourcesStatus } from './components/SourcesStatus';
 import { Timeline, type TimeMode } from './components/Timeline';
 import { useAuth } from './hooks/useAuth';
+import { useDriveAlerts } from './hooks/useDriveAlerts';
 import { useSightings } from './hooks/useSightings';
 import { useUserPrefs } from './hooks/useUserPrefs';
 import { DEFAULT_FILTERS, applyFilters, knownWhales, recencyMs, type Filters } from './lib/filters';
@@ -35,7 +37,7 @@ export default function App() {
     setSelected(undefined); // highlight the whole track; a popup would cover it
     setFocusNonce((n) => n + 1);
   };
-  const [panel, setPanel] = useState<'list' | 'filters'>('list');
+  const [panel, setPanel] = useState<'list' | 'filters' | 'alerts'>('list');
 
   // Restore a signed-in user's saved filters once.
   useEffect(() => {
@@ -73,6 +75,8 @@ export default function App() {
     [tracks, cursor],
   );
 
+  const alerts = useDriveAlerts(all);
+
   const whales = useMemo(() => knownWhales(all), [all]);
   const speciesCounts = useMemo(() => {
     const c: Partial<Record<SpeciesKey, number>> = {};
@@ -106,8 +110,23 @@ export default function App() {
             <button role="tab" aria-selected={panel === 'filters'} className={panel === 'filters' ? 'on' : ''} onClick={() => setPanel('filters')}>
               Filters
             </button>
+            <button role="tab" aria-selected={panel === 'alerts'} className={panel === 'alerts' ? 'on' : ''} onClick={() => setPanel('alerts')}>
+              Alerts{alerts.settings.enabled ? ' 🔔' : ''}
+            </button>
           </div>
-          {panel === 'filters' ? (
+          {panel === 'alerts' ? (
+            <AlertsPanel
+              settings={alerts.settings}
+              onChange={alerts.update}
+              status={alerts.status}
+              checking={alerts.checking}
+              onCheck={alerts.check}
+              onSaveCurrentPlace={alerts.saveCurrentPlace}
+              onTest={alerts.testNotification}
+              permissionError={alerts.permissionError}
+              native={alerts.native}
+            />
+          ) : panel === 'filters' ? (
             <FiltersPanel filters={filters} onChange={changeFilters} whales={whales} favorites={prefs.favorites} speciesCounts={speciesCounts} />
           ) : (
             <SightingList
