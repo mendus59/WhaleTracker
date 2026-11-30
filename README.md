@@ -6,8 +6,7 @@
      See CLAUDE.md ("Site summary"). -->
 Live map of whale and orca sightings around Puget Sound, from public reports, hydrophones, iNaturalist, Happywhale and scientific datasets.
 
-- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF) and OBIS on one map.
-- See where Orcasound hydrophone listeners heard whales.
+- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF), OBIS and Orcasound hydrophones on one map.
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A and more), and source.
 - Scrub or play a timeline, in cumulative or moving-window mode.
 - See linked tracks and a simple 3-hour movement prediction for groups on the move.
