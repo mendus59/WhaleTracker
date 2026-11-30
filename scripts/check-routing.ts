@@ -68,3 +68,14 @@ const outcome = await runCheck({
 });
 for (const x of outcome.results) console.log('check', x.label, JSON.stringify(x.leg), 'within', x.withinLimit);
 console.log('notifications', JSON.stringify(outcome.notifications.map((n) => n.title)));
+
+// Same, with "no ferries": Lime Kiln should drop out; Bainbridge (Winslow) is still
+// reachable the long way round over the Tacoma Narrows and Agate Pass bridges.
+const noFerry = await runCheck({
+  sightings: [mk('test:alki2', places.alkiWater, ['K']), mk('test:limekiln2', places.limeKilnWater, ['J']), mk('test:winslow', places.winslow, ['L'])],
+  settings: { ...DEFAULT_DRIVE_ALERTS, enabled: true, maxMinutes: 240, noFerries: true },
+  origin: seattle,
+  router: r,
+  now,
+});
+for (const x of noFerry.results) console.log('noferry', x.label, JSON.stringify(x.leg), 'within', x.withinLimit);

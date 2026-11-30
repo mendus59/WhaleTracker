@@ -25,7 +25,7 @@ const home: LatLng = { lat: 47.6062, lng: -122.3321 }; // Seattle
  * lng -122.43 (so points over open water don't snap), and drives at a
  * fixed speed, except to places west of -122.9, which only the full route finds.
  */
-function fakeRouter(opts: { kmh?: number; farNeedsFullRoute?: boolean } = {}) {
+function fakeRouter(opts: { kmh?: number; farNeedsFullRoute?: boolean; ferryWestOf?: number } = {}) {
   const calls = { snap: 0, matrix: 0, route: 0 };
   const kmh = opts.kmh ?? 60;
   const leg = (o: LatLng, t: LatLng): RouteLeg => {
@@ -43,7 +43,7 @@ function fakeRouter(opts: { kmh?: number; farNeedsFullRoute?: boolean } = {}) {
     },
     async route(o, t) {
       calls.route++;
-      return leg(o, t);
+      return { ...leg(o, t), ferry: opts.ferryWestOf !== undefined && t.lng < opts.ferryWestOf };
     },
   };
   return { router, calls };
@@ -155,6 +155,31 @@ describe('drive-time alerts', () => {
   });
 });
 
+describe('no ferries', () => {
+  it('does not alert when the only way there within the limit is by ferry', async () => {
+    const { router, calls } = fakeRouter({ ferryWestOf: -122.42 });
+    const sightings = [s('island', 15, 47.6, -122.41, { pods: ['J'] })]; // all viewing spots need a ferry
+    const withFerry = await runCheck({ sightings, settings: settings({ maxMinutes: 60 }), origin: home, router, now: NOW });
+    expect(withFerry.notifications).toHaveLength(1);
+    expect(calls.route).toBe(0); // no extra check needed when ferries are fine
+
+    const out = await runCheck({ sightings, settings: settings({ maxMinutes: 60, noFerries: true }), origin: home, router, now: NOW });
+    const viaRoad = out.results[0];
+    // Spots east of -122.42 are reachable by road, so it still alerts, from one of those.
+    expect(out.notifications).toHaveLength(1);
+    expect(viaRoad.viewpoint!.lng).toBeGreaterThanOrEqual(-122.42);
+    expect(viaRoad.leg!.ferry).toBe(false);
+  });
+
+  it('rules a sighting out when every spot needs a ferry', async () => {
+    const { router } = fakeRouter({ ferryWestOf: 0 }); // everything "needs a ferry"
+    const sightings = [s('island', 15, 47.58, -122.41)];
+    const out = await runCheck({ sightings, settings: settings({ maxMinutes: 60, noFerries: true }), origin: home, router, now: NOW });
+    expect(out.notifications).toHaveLength(0);
+    expect(out.results[0].leg).toBeNull();
+  });
+});
+
 describe('Valhalla responses', () => {
   it('parses /locate results', () => {
     expect(parseSnap({ edges: [{ correlated_lat: 48.51609, correlated_lon: -123.15122 }] })).toEqual({ lat: 48.51609, lng: -123.15122 });
@@ -175,7 +200,7 @@ describe('Valhalla responses', () => {
   });
 
   it('parses a /route summary', () => {
-    expect(parseRouteSummary({ trip: { summary: { time: 11050.5, length: 182, has_ferry: true } } })).toEqual({ timeS: 11050.5, km: 182 });
+    expect(parseRouteSummary({ trip: { summary: { time: 11050.5, length: 182, has_ferry: true } } })).toEqual({ timeS: 11050.5, km: 182, ferry: true });
     expect(parseRouteSummary(null)).toBeNull();
   });
 });

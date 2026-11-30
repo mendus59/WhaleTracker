@@ -28,6 +28,8 @@ export interface DriveAlertSettings {
   /** Measure from the device's location, or from a saved place. */
   origin: 'current' | 'saved';
   saved?: LatLng;
+  /** Only count spots you can drive to without a ferry. */
+  noFerries?: boolean;
 }
 
 export const DEFAULT_DRIVE_ALERTS: DriveAlertSettings = {
@@ -40,6 +42,7 @@ export const DEFAULT_DRIVE_ALERTS: DriveAlertSettings = {
   orcaEcotype: 'any',
   maxAgeH: 2,
   origin: 'current',
+  noFerries: false,
 };
 
 export const ALERT_SPECIES: SpeciesKey[] = ['orca', 'humpback', 'gray', 'minke', 'fin', 'dalls-porpoise', 'harbor-porpoise', 'dolphin', 'other'];
@@ -159,7 +162,8 @@ export function pickViewpoints(whale: LatLng, snapped: (LatLng | null)[], max = 
 }
 
 const r = (x: number, dp: number) => x.toFixed(dp);
-const routeKey = (o: LatLng, t: LatLng) => `${r(o.lat, 3)},${r(o.lng, 3)}>${r(t.lat, 4)},${r(t.lng, 4)}`;
+const routeKeyFor = (noFerries: boolean) => (o: LatLng, t: LatLng) =>
+  `${noFerries ? 'nf:' : ''}${r(o.lat, 3)},${r(o.lng, 3)}>${r(t.lat, 4)},${r(t.lng, 4)}`;
 
 /** 32-bit notification id from a key, so a repeat replaces the earlier one. */
 export function notificationId(key: string): number {
@@ -224,6 +228,9 @@ export async function runCheck(opts: {
   const state = prune(opts.state ?? emptyState(), now);
   const limKm = limitKm(settings);
   const limS = settings.maxMinutes * 60;
+  const noFerries = !!settings.noFerries;
+  const routeOpts = { noFerries };
+  const routeKey = routeKeyFor(noFerries);
 
   const groups = currentGroups(sightings, settings, now);
   const results: AlertResult[] = [];
@@ -264,7 +271,7 @@ export async function runCheck(opts: {
   const uncached: LatLng[] = [];
   for (const { points } of toRoute) for (const p of points) if (!state.routes[routeKey(origin, p)]) uncached.push(p);
   if (uncached.length) {
-    const legs = await router.fromOrigin(origin, uncached);
+    const legs = await router.fromOrigin(origin, uncached, routeOpts);
     uncached.forEach((p, i) => (state.routes[routeKey(origin, p)] = { at: now, leg: legs[i] }));
   }
 
@@ -274,21 +281,35 @@ export async function runCheck(opts: {
   for (const { points } of toRoute) {
     const cached = points.map((p) => state.routes[routeKey(origin, p)]);
     if (cached.some((c) => c?.leg) || cached[0]?.full) continue;
-    const leg = await router.route(origin, points[0]);
+    const leg = await router.route(origin, points[0], routeOpts);
+    if (leg?.ferry && noFerries) {
+      state.routes[routeKey(origin, points[0])] = { at: now, leg: null, full: true };
+      continue;
+    }
     state.routes[routeKey(origin, points[0])] = { at: now, leg, full: true };
   }
 
   // 3. Best spot per group, and whether it's within the limit.
   const notifications: AlertNotification[] = [];
+  const within = (leg: RouteLeg) => (settings.mode === 'time' ? leg.timeS <= limS : leg.km <= limKm);
   for (const { g, points } of toRoute) {
     let best: { leg: RouteLeg; p: LatLng } | undefined;
-    for (const p of points) {
-      const leg = state.routes[routeKey(origin, p)]?.leg;
-      if (!leg) continue;
-      const better = !best || (settings.mode === 'time' ? leg.timeS < best.leg.timeS : leg.km < best.leg.km);
-      if (better) best = { leg, p };
+    // With "no ferries", the matrix only avoids ferries where it can, so the
+    // winning spot is confirmed with a full route; a ferry route rules it out.
+    for (let attempt = 0; attempt <= points.length; attempt++) {
+      best = undefined;
+      for (const p of points) {
+        const leg = state.routes[routeKey(origin, p)]?.leg;
+        if (!leg) continue;
+        const better = !best || (settings.mode === 'time' ? leg.timeS < best.leg.timeS : leg.km < best.leg.km);
+        if (better) best = { leg, p };
+      }
+      if (!noFerries || !best || !within(best.leg) || best.leg.ferry === false) break;
+      const k = routeKey(origin, best.p);
+      const full = await router.route(origin, best.p, routeOpts);
+      state.routes[k] = { at: now, leg: full && !full.ferry ? full : null, full: true };
     }
-    const withinLimit = !!best && (settings.mode === 'time' ? best.leg.timeS <= limS : best.leg.km <= limKm);
+    const withinLimit = !!best && within(best.leg);
     const res: AlertResult = { key: g.key, label: g.label, sighting: g.latest, leg: best?.leg ?? null, viewpoint: best?.p, withinLimit };
     results.push(res);
     const last = state.notified[g.key];

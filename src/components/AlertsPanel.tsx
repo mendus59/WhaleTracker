@@ -32,7 +32,7 @@ export function AlertsPanel({ settings: s, onChange, status, checking, onCheck, 
         <strong>Alert me when whales are within driving reach</strong>
       </label>
       <p className="muted small">
-        Measured by road, with ferries, to the nearest shore within {5} km of the animals, not in a straight line.
+        Measured by road{s.noFerries ? ', without ferries,' : ', with ferries,'} to the nearest shore within {5} km of the animals, not in a straight line.
         {native
           ? ' Checks run about every 15 minutes, also while the app is closed.'
           : ' On the web, checks only run while this page is open. Use the Android app for alerts in the background.'}
@@ -82,6 +82,11 @@ export function AlertsPanel({ settings: s, onChange, status, checking, onCheck, 
             </label>
           )}
         </div>
+
+        <label className="check">
+          <input type="checkbox" checked={!!s.noFerries} onChange={(e) => onChange({ noFerries: e.target.checked })} />
+          No ferries: only alert if I can get there without one
+        </label>
 
         <label>
           <span>From</span>
