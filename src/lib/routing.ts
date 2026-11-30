@@ -15,6 +15,13 @@ export interface RouteLeg {
   /** Seconds, including ferry crossings (not waiting time at the terminal). */
   timeS: number;
   km: number;
+  /** Known only from a full route: whether it takes a ferry. */
+  ferry?: boolean;
+}
+
+export interface RouteOptions {
+  /** Steer clear of ferries. Valhalla treats this as "avoid", not "never", so check `ferry` on a full route. */
+  noFerries?: boolean;
 }
 
 export interface Router {
@@ -24,12 +31,12 @@ export interface Router {
    */
   snap(points: LatLng[], cutoffM: number): Promise<(LatLng | null)[]>;
   /** Driving time and distance from one origin to each target; null if unreachable. */
-  fromOrigin(origin: LatLng, targets: LatLng[]): Promise<(RouteLeg | null)[]>;
+  fromOrigin(origin: LatLng, targets: LatLng[], opts?: RouteOptions): Promise<(RouteLeg | null)[]>;
   /**
    * One full route. Slower, but finds long multi-ferry trips (e.g. Seattle to
    * San Juan Island) that the matrix search gives up on. null if no route.
    */
-  route(origin: LatLng, target: LatLng): Promise<RouteLeg | null>;
+  route(origin: LatLng, target: LatLng, opts?: RouteOptions): Promise<RouteLeg | null>;
 }
 
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{
@@ -90,12 +97,13 @@ export function valhallaRouter(baseUrl = VALHALLA_URL, fetchImpl: FetchLike = (u
       return points.map((_, i) => parseSnap(rows?.[i]));
     },
 
-    async fromOrigin(origin, targets) {
+    async fromOrigin(origin, targets, opts) {
       const out: (RouteLeg | null)[] = [];
       for (let i = 0; i < targets.length; i += MATRIX_CHUNK) {
         const chunk = targets.slice(i, i + MATRIX_CHUNK);
         const body = {
           costing: 'auto',
+          ...costingOptions(opts),
           units: 'kilometers',
           sources: [{ lat: origin.lat, lon: origin.lng }],
           // The targets are already on a road, so snap them tightly.
@@ -107,11 +115,12 @@ export function valhallaRouter(baseUrl = VALHALLA_URL, fetchImpl: FetchLike = (u
       return out;
     },
 
-    async route(origin, target) {
+    async route(origin, target, opts) {
       const res = await post(
         '/route',
         {
           costing: 'auto',
+          ...costingOptions(opts),
           units: 'kilometers',
           directions_type: 'none',
           locations: [
@@ -126,10 +135,14 @@ export function valhallaRouter(baseUrl = VALHALLA_URL, fetchImpl: FetchLike = (u
   };
 }
 
+const costingOptions = (opts?: RouteOptions) => (opts?.noFerries ? { costing_options: { auto: { use_ferry: 0 } } } : {});
+
 export function parseRouteSummary(res: any): RouteLeg | null {
-  const t = res?.trip?.summary?.time;
-  const d = res?.trip?.summary?.length;
-  return typeof t === 'number' && typeof d === 'number' ? { timeS: t, km: d } : null;
+  const sum = res?.trip?.summary;
+  const t = sum?.time;
+  const d = sum?.length;
+  if (typeof t !== 'number' || typeof d !== 'number') return null;
+  return { timeS: t, km: d, ferry: sum?.has_ferry === true };
 }
 
 /** One /locate result: the closest edge's correlated point. */

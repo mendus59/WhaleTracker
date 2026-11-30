@@ -30,7 +30,8 @@ datasets (including Happywhale) in [OBIS](https://obis.org) and [GBIF](https://w
 - Scrub or play a timeline, in cumulative or moving-window mode.
 - See linked tracks and a simple 3-hour movement prediction for groups on the move.
 - Drive-time alerts (Alerts tab): get notified when the species you pick are within a set
-  driving time or distance of you or a saved place, at most once an hour per whale or pod.
+  driving time or distance of you or a saved place, with or without ferries, at most once an
+  hour per whale or pod.
 - Sign in (Google or email) to follow whales and keep your filters.
 
 See [docs/PLAN.md](docs/PLAN.md) for data sources, architecture and the Android roadmap.
@@ -82,7 +83,8 @@ release-signed APKs.
 Distance is measured by road, ferries included, to the nearest road within 5 km of the
 animals, using [Valhalla](https://valhalla.github.io/valhalla/) on the free FOSSGIS server
 (OpenStreetMap data, no API key, fair use). Ferry times are crossing times only, without
-waiting at the terminal. Results are cached per sighting and per route to keep requests low.
+waiting at the terminal. With "No ferries" on, routes avoid ferries, and the best spot is
+confirmed with a full route; if it still needs a ferry, it doesn't count. Results are cached per sighting and per route to keep requests low.
 
 On Android, `@capacitor/background-runner` runs `src/runner/driveAlerts.ts` (built to
 `dist/runners/drive-alerts.js`) about every 15 minutes, also while the app is closed, using
