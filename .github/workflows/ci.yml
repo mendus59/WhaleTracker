@@ -28,3 +28,5 @@ jobs:
       - run: npm ci
       - run: npx tsc -p tsconfig.scripts.json
       - run: npx tsx scripts/ingest.ts --dry-run --days 7
+      - name: Routing service (drive-time alerts)
+        run: npx tsx scripts/check-routing.ts
