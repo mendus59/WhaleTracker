@@ -131,12 +131,11 @@ export function useDriveAlerts(sightings: Sighting[]) {
 
   const update = useCallback(
     async (patch: Partial<DriveAlertSettings>) => {
+      const turningOn = !!patch.enabled && !settingsRef.current.enabled;
       const next = { ...settingsRef.current, ...patch };
       setPermissionError(undefined);
-      if (patch.enabled && !settingsRef.current.enabled) {
-        const err = await requestPermissions(next);
-        if (err) setPermissionError(err);
-      }
+      // Apply the change first. Waiting for the permission prompt here left the
+      // switch stuck off on Android whenever the request failed or never answered.
       settingsRef.current = next;
       setSettings(next);
       save(SETTINGS_KEY, next);
@@ -145,6 +144,14 @@ export function useDriveAlerts(sightings: Sighting[]) {
         runner()
           .then((r) => r.dispatchEvent({ label: RUNNER_LABEL, event: 'checkDriveAlerts', details: { settings: next, saveOnly: true } }))
           .catch(() => {});
+      }
+      if (turningOn) {
+        try {
+          const err = await requestPermissions(next);
+          if (err) setPermissionError(err);
+        } catch (e) {
+          setPermissionError(`Couldn't ask for permissions: ${e instanceof Error ? e.message : String(e)}`);
+        }
       }
     },
     [],
@@ -181,9 +188,13 @@ export function useDriveAlerts(sightings: Sighting[]) {
   const testNotification = useCallback(async () => {
     setPermissionError(undefined);
     if (native) {
-      const r = await runner();
-      await r.requestPermissions({ apis: ['notifications'] });
-      await r.dispatchEvent({ label: RUNNER_LABEL, event: 'testDriveAlert', details: {} });
+      try {
+        const r = await runner();
+        await r.requestPermissions({ apis: ['notifications'] });
+        await r.dispatchEvent({ label: RUNNER_LABEL, event: 'testDriveAlert', details: {} });
+      } catch (e) {
+        setPermissionError(`Couldn't send a test alert: ${e instanceof Error ? e.message : String(e)}`);
+      }
     } else if ('Notification' in window) {
       if ((await Notification.requestPermission()) !== 'granted') return setPermissionError('Notifications are blocked for this site.');
       try {
