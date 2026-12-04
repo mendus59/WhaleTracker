@@ -4,9 +4,9 @@
 <!-- This section is this project's card on https://patmendus.com and is copied there daily.
      Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
      See CLAUDE.md ("Site summary"). -->
-Live map of whale and orca sightings around Puget Sound, from public reports, hydrophones, iNaturalist, Happywhale and scientific datasets.
+Live map of whale and orca sightings around Puget Sound, from public reports, hydrophones and AI listening, iNaturalist, Happywhale and scientific datasets.
 
-- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF), OBIS and Orcasound hydrophones on one map.
+- See sightings from Orca Network, Whale Alert and partners (via Acartia), iNaturalist, Happywhale (via GBIF), OBIS, Orcasound hydrophone listeners and the OrcaHello AI detector on one map.
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A and more), and source.
 - Scrub or play a timeline, in cumulative or moving-window mode.
 - See linked tracks and a simple 3-hour movement prediction for groups on the move.
@@ -23,7 +23,8 @@ Live map of whale and orca sightings around Puget Sound, from public reports, hy
 Live map of whale and orca sightings around Puget Sound, from public reports
 (Orca Network, Whale Alert and partners via [Acartia](https://acartia.io)),
 [iNaturalist](https://www.inaturalist.org), whales heard on
-[Orcasound](https://live.orcasound.net) hydrophones, and scientific and photo-ID
+[Orcasound](https://live.orcasound.net) hydrophones (by live listeners and by the
+[OrcaHello](https://github.com/orcasound/orcahello) AI detector), and scientific and photo-ID
 datasets (including Happywhale) in [OBIS](https://obis.org) and [GBIF](https://www.gbif.org).
 
 - Filter by time range, species, orca ecotype, pod or individual (J pod, J35, T65A…), source.

@@ -16,13 +16,19 @@ enabled and no API key.
 | [OBIS](https://api.obis.org) occurrences, AphiaID 2688 (Cetacea) | Scientific datasets incl. Happywhale, OBIS-SEAMAP | Lags weeks to months | No | CC0 / CC-BY(-NC) per dataset |
 | [GBIF](https://techdocs.gbif.org/en/openapi/) occurrences, taxonKey 733 (Cetacea) | Mostly Happywhale photo-ID encounters (killer, humpback, gray, minke), plus museum/survey records. iNaturalist's copy is skipped | Lags weeks to months | No | CC0 / CC-BY(-NC) per dataset |
 | [Orcasound](https://github.com/orcasound/orcasite) `live.orcasound.net/api/json/detections` | Human listener reports of whale sounds on Salish Sea hydrophones; grouped per hydrophone into 30-min encounters | Real time | No | Open data; attribute Orcasound |
+| [OrcaHello](https://github.com/orcasound/orcahello) via the same Orcasound API, `filter[source]=machine` | AI detections of whale calls on the Orcasound hydrophones, usually with a moderator's note; shown as their own source | Real time | No | Open data; attribute Orcasound and OrcaHello |
 
 GBIF and Orcasound were added 2026-11-29 (checked live: GBIF had 3,776 Cetacea records in the box for
 2025–2026, ~34% of them iNaturalist copies; Orcasound's JSON:API supports `filter[category]`,
-`filter[source]`, `filter[timestamp][greater_than]`, `include=feed`). Machine (AI) detections from
-Orcasound are left out because they are unreviewed.
+`filter[source]`, `filter[timestamp][greater_than]`, `include=feed`). OrcaHello's machine (AI)
+detections were added 2026-12-04 as a separate `orcahello` source, so people can turn them off;
+checked live that day: rows have `source: "machine"`, `visible`, and notes such as "Humpback,
+moderate vessel noise". Rows with `visible: false` are skipped.
 
 Not used, and why:
+- **Whale Report Alert System (WRAS, Ocean Wise)**, which Washington State Ferries, Quiet Sound, the ECHO program and the JASCO/SMRU Boundary Pass hydrophones feed: alerts go only to commercial and government mariners, "not available for personal use". Checked 2026-12-04.
+- **Ocean Wise Sightings Network API** (`sightingsapi.ocean.org/sightings`): needs a key from Ocean Wise and states no redistribution terms. Possible later.
+- **Ocean Networks Canada** hydrophones: raw audio only, no whale detections.
 - **Orca Network** and **Whale Alert** publish into Acartia, so we get them there rather than scraping their sites.
 - **Happywhale** has no public API; its individual-ID encounters arrive through GBIF (and partly OBIS).
 - **Ocean Wise / BC Cetacean Sightings Network** (WhaleReport) and **Whale Museum hotline** have no open feed; Ocean Wise already contributes to Acartia.

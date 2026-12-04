@@ -1,4 +1,4 @@
-export type SourceId = 'acartia' | 'inaturalist' | 'obis' | 'gbif' | 'orcasound';
+export type SourceId = 'acartia' | 'inaturalist' | 'obis' | 'gbif' | 'orcasound' | 'orcahello';
 
 export type SpeciesKey =
   | 'orca'
