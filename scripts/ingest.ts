@@ -2,7 +2,7 @@
  * Collect Puget Sound sightings from all sources and upsert them into
  * Firestore `sightings/{docId}`. Run by .github/workflows/ingest.yml.
  *
- *   FIREBASE_SERVICE_ACCOUNT='{"type":"service_account",...}' npx tsx scripts/ingest.ts [--days N] [--sources acartia,inaturalist,obis,gbif,orcasound] [--dry-run]
+ *   FIREBASE_SERVICE_ACCOUNT='{"type":"service_account",...}' npx tsx scripts/ingest.ts [--days N] [--sources acartia,inaturalist,obis,gbif,orcasound,orcahello] [--dry-run]
  */
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -10,7 +10,7 @@ import { fetchAcartia } from '../src/sources/acartia';
 import { fetchINaturalist } from '../src/sources/inaturalist';
 import { fetchObis } from '../src/sources/obis';
 import { fetchGbif } from '../src/sources/gbif';
-import { fetchOrcasound } from '../src/sources/orcasound';
+import { fetchOrcaHello, fetchOrcasound } from '../src/sources/orcasound';
 import { sightingDocId } from '../src/lib/store';
 import type { Sighting, SourceId } from '../src/types';
 
@@ -20,7 +20,7 @@ function arg(name: string): string | undefined {
 }
 
 const days = Number(arg('days') ?? 3);
-const sources = (arg('sources') ?? 'acartia,inaturalist,obis,gbif,orcasound').split(',') as SourceId[];
+const sources = (arg('sources') ?? 'acartia,inaturalist,obis,gbif,orcasound,orcahello').split(',') as SourceId[];
 const dryRun = process.argv.includes('--dry-run');
 const since = Date.now() - days * 864e5;
 
@@ -30,6 +30,7 @@ const fetchers: Record<SourceId, () => Promise<Sighting[]>> = {
   obis: () => fetchObis(since, undefined, { maxPages: days > 60 ? 100 : 10 }),
   gbif: () => fetchGbif(since, undefined, { maxPages: days > 60 ? 200 : 10 }),
   orcasound: () => fetchOrcasound(since, undefined, { maxPages: days > 30 ? 300 : 10 }),
+  orcahello: () => fetchOrcaHello(since, undefined, { maxPages: days > 30 ? 300 : 10 }),
 };
 
 async function main() {
