@@ -3,7 +3,7 @@ import { fetchAcartia } from './acartia';
 import { fetchINaturalist } from './inaturalist';
 import { fetchObis } from './obis';
 import { fetchGbif } from './gbif';
-import { fetchOrcasound } from './orcasound';
+import { fetchOrcaHello, fetchOrcasound } from './orcasound';
 import { fetchArchive } from './archive';
 
 export const SOURCES: Record<SourceId, { label: string; kind: string; homepage: string; license: string }> = {
@@ -37,6 +37,12 @@ export const SOURCES: Record<SourceId, { label: string; kind: string; homepage: 
     homepage: 'https://live.orcasound.net',
     license: 'Open data from the Orcasound network; attribute Orcasound',
   },
+  orcahello: {
+    label: 'OrcaHello AI (Orcasound hydrophones)',
+    kind: 'Whale calls found by the OrcaHello AI detector',
+    homepage: 'https://github.com/orcasound/orcahello',
+    license: 'Open data from the Orcasound network; attribute Orcasound and OrcaHello',
+  },
 };
 
 export const SOURCE_IDS = Object.keys(SOURCES) as SourceId[];
@@ -48,6 +54,7 @@ export async function fetchAll(since: number, signal?: AbortSignal): Promise<Sou
     ['obis', () => fetchObis(since, signal)],
     ['gbif', () => fetchGbif(since, signal)],
     ['orcasound', () => fetchOrcasound(since, signal)],
+    ['orcahello', () => fetchOrcaHello(since, signal)],
   ];
   return Promise.all(
     jobs.map(async ([source, run]) => {

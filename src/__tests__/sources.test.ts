@@ -98,9 +98,9 @@ describe('Orcasound', () => {
     ['feed_lab', { id: 'feed_lab', attributes: { name: 'Orcasound Lab', slug: 'orcasound-lab', lat_lng: { lat: 48.558, lng: -123.174 } } }],
     ['feed_pt', { id: 'feed_pt', attributes: { name: 'Port Townsend', slug: 'port-townsend', location_point: { coordinates: [-122.76, 48.136] as [number, number] } } }],
   ]);
-  const det = (id: string, feed: string, timestamp: string, description: string | null = null, category = 'whale') => ({
+  const det = (id: string, feed: string, timestamp: string, description: string | null = null, category = 'whale', source = 'human', visible = true) => ({
     id,
-    attributes: { timestamp, category, description, source: 'human' },
+    attributes: { timestamp, category, description, source, visible },
     relationships: { feed: { data: { id: feed, type: 'feed' } } },
   });
   it('folds close reports from one hydrophone into one encounter', () => {
@@ -123,5 +123,18 @@ describe('Orcasound', () => {
     expect(hb.species).toBe('humpback');
     expect(pt.species).toBe('other');
     expect([pt.lat, pt.lng]).toEqual([48.136, -122.76]);
+  });
+  it('keeps OrcaHello AI detections as their own source, apart from listener reports', () => {
+    const rows = [
+      det('h1', 'feed_lab', '2026-12-04T05:30:00Z', 'calls'),
+      det('m1', 'feed_lab', '2026-12-04T05:39:17Z', 'Humpback, moderate vessel noise', 'whale', 'machine'),
+      det('m2', 'feed_lab', '2026-12-04T05:58:57Z', 'Whistle', 'whale', 'machine'),
+      det('m3', 'feed_lab', '2026-12-04T09:00:00Z', 'hidden', 'whale', 'machine', false),
+    ];
+    expect(boutsToSightings(rows, feeds).map((s) => s.id)).toEqual(['orcasound:h1']);
+    const ai = boutsToSightings(rows, feeds, 'machine');
+    expect(ai).toHaveLength(1);
+    expect(ai[0]).toMatchObject({ id: 'orcahello:m1', source: 'orcahello', species: 'humpback', verified: false });
+    expect(ai[0].comments).toBe('2 AI detections of whale sounds at Orcasound Lab by OrcaHello: Humpback, moderate vessel noise · Whistle');
   });
 });

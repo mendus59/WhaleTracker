@@ -5,10 +5,13 @@ import type { Sighting, SpeciesKey } from '../types';
 
 // Orcasound hydrophone network: listeners on live.orcasound.net press "I hear
 // something" and tag it whale / vessel / other. The JSON:API at /api/json is
-// open with no key. We keep human-reported whale detections only (machine
-// detections from the AI model are unreviewed), and fold reports from one
-// hydrophone that are close in time into one sighting at the hydrophone.
-// https://github.com/orcasound/orcasite
+// open with no key. Detections come from two kinds of source: 'human' (live
+// listeners) and 'machine' (the OrcaHello AI detector; these usually carry a
+// moderator's note on what was heard). We fold reports from one
+// hydrophone that are close in time into one sighting at the hydrophone, kept
+// apart per kind so listener encounters keep their ids, and show the AI ones
+// as their own 'orcahello' source.
+// https://github.com/orcasound/orcasite · https://github.com/orcasound/orcahello
 const BASE = 'https://live.orcasound.net/api/json/detections';
 const LIMIT = 100;
 const MAX_PAGES = 10;
@@ -27,6 +30,7 @@ export interface OrcasoundDetection {
     category?: string | null;
     description?: string | null;
     source?: string | null;
+    visible?: boolean | null;
   };
   relationships?: { feed?: { data?: JsonApiRef | null } };
 }
@@ -58,11 +62,20 @@ function speciesFrom(text: string): SpeciesKey {
   return 'other';
 }
 
-/** Group detections into one sighting per hydrophone encounter. */
-export function boutsToSightings(detections: OrcasoundDetection[], feeds: Map<string, OrcasoundFeed>): Sighting[] {
+export type DetectionKind = 'human' | 'machine';
+
+/** Group detections of one kind into one sighting per hydrophone encounter. */
+export function boutsToSightings(
+  detections: OrcasoundDetection[],
+  feeds: Map<string, OrcasoundFeed>,
+  kind: DetectionKind = 'human',
+): Sighting[] {
+  const ai = kind === 'machine';
   const byFeed = new Map<string, { d: OrcasoundDetection; time: number }[]>();
   for (const d of detections) {
     if (d.attributes.category !== 'whale') continue;
+    if ((d.attributes.source ?? 'human') !== kind) continue;
+    if (d.attributes.visible === false) continue;
     const feedId = d.relationships?.feed?.data?.id;
     const time = Date.parse(d.attributes.timestamp ?? '');
     if (!feedId || !Number.isFinite(time)) continue;
@@ -85,19 +98,21 @@ export function boutsToSightings(detections: OrcasoundDetection[], feeds: Map<st
       const name = feed.attributes.name ?? 'hydrophone';
       const n = bout.length;
       out.push({
-        id: `orcasound:${bout[0].d.id}`,
-        source: 'orcasound',
+        id: `${ai ? 'orcahello' : 'orcasound'}:${bout[0].d.id}`,
+        source: ai ? 'orcahello' : 'orcasound',
         time: bout[0].time,
         lat: pos[0],
         lng: pos[1],
         species,
-        rawSpecies: `Heard on the ${name} hydrophone`,
+        rawSpecies: ai ? `Detected by AI on the ${name} hydrophone` : `Heard on the ${name} hydrophone`,
         ecotype: ids.ecotype,
         pods: ids.pods,
         individuals: ids.individuals,
-        comments: `${n} listener report${n > 1 ? 's' : ''} of whale sounds at ${name}${text ? `: ${text}` : '.'}`,
+        comments: ai
+          ? `${n} AI detection${n > 1 ? 's' : ''} of whale sounds at ${name} by OrcaHello${text ? `: ${text}` : '.'}`
+          : `${n} listener report${n > 1 ? 's' : ''} of whale sounds at ${name}${text ? `: ${text}` : '.'}`,
         url: feed.attributes.slug ? `https://live.orcasound.net/listen/${feed.attributes.slug}` : 'https://live.orcasound.net',
-        observer: 'Orcasound listeners',
+        observer: ai ? 'OrcaHello AI detector' : 'Orcasound listeners',
         verified: false,
       });
       bout = [];
@@ -111,12 +126,12 @@ export function boutsToSightings(detections: OrcasoundDetection[], feeds: Map<st
   return out;
 }
 
-export function orcasoundUrl(since: number, offset: number): string {
+export function orcasoundUrl(since: number, offset: number, kind: DetectionKind = 'human'): string {
   const p = new URLSearchParams({
     'filter[category]': 'whale',
-    'filter[source]': 'human',
+    'filter[source]': kind,
     'filter[timestamp][greater_than]': new Date(since).toISOString(),
-    'fields[detection]': 'timestamp,category,description,source',
+    'fields[detection]': 'timestamp,category,description,source,visible',
     include: 'feed',
     sort: '-timestamp',
     'page[limit]': String(LIMIT),
@@ -125,12 +140,12 @@ export function orcasoundUrl(since: number, offset: number): string {
   return `${BASE}?${p}`;
 }
 
-export async function fetchOrcasound(since: number, signal?: AbortSignal, opts: { maxPages?: number } = {}): Promise<Sighting[]> {
+async function fetchDetections(kind: DetectionKind, since: number, signal?: AbortSignal, opts: { maxPages?: number } = {}): Promise<Sighting[]> {
   const maxPages = opts.maxPages ?? MAX_PAGES;
   const detections: OrcasoundDetection[] = [];
   const feeds = new Map<string, OrcasoundFeed>();
   for (let page = 0; page < maxPages; page++) {
-    const res = await fetch(orcasoundUrl(since, page * LIMIT), { signal, headers: { Accept: 'application/vnd.api+json' } });
+    const res = await fetch(orcasoundUrl(since, page * LIMIT, kind), { signal, headers: { Accept: 'application/vnd.api+json' } });
     if (!res.ok) throw new Error(`Orcasound HTTP ${res.status}`);
     const body = await res.json();
     const rows: OrcasoundDetection[] = body.data ?? [];
@@ -140,5 +155,15 @@ export async function fetchOrcasound(since: number, signal?: AbortSignal, opts: 
   }
   // A bout that starts right at the window edge may be the tail of an earlier
   // one; drop it so overlapping ingest runs don't save it under a second id.
-  return boutsToSightings(detections, feeds).filter((s) => s.time >= since + BOUT_GAP_MS);
+  return boutsToSightings(detections, feeds, kind).filter((s) => s.time >= since + BOUT_GAP_MS);
+}
+
+/** Whale sounds reported by live listeners. */
+export function fetchOrcasound(since: number, signal?: AbortSignal, opts: { maxPages?: number } = {}): Promise<Sighting[]> {
+  return fetchDetections('human', since, signal, opts);
+}
+
+/** Whale calls found by the OrcaHello AI detector on the same hydrophones. */
+export function fetchOrcaHello(since: number, signal?: AbortSignal, opts: { maxPages?: number } = {}): Promise<Sighting[]> {
+  return fetchDetections('machine', since, signal, opts);
 }

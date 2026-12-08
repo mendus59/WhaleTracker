@@ -11,8 +11,8 @@ on:
         description: 'How many days back to collect (1825 = 5-year backfill)'
         default: '1825'
       sources:
-        description: 'Comma-separated: acartia,inaturalist,obis,gbif,orcasound'
-        default: 'acartia,inaturalist,obis,gbif,orcasound'
+        description: 'Comma-separated: acartia,inaturalist,obis,gbif,orcasound,orcahello'
+        default: 'acartia,inaturalist,obis,gbif,orcasound,orcahello'
 
 concurrency:
   group: ingest
@@ -53,7 +53,7 @@ jobs:
           elif [ "${{ github.event.schedule }}" = "17 9 * * *" ]; then
             ARGS="--days 120 --sources obis,gbif,inaturalist"
           else
-            ARGS="--days 2 --sources acartia,inaturalist,orcasound"
+            ARGS="--days 2 --sources acartia,inaturalist,orcasound,orcahello"
           fi
           echo "Running: ingest $ARGS"
           npx tsx scripts/ingest.ts $ARGS
